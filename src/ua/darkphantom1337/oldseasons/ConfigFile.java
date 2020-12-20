@@ -69,11 +69,15 @@ public class ConfigFile {
 		getCfgFile().set("z.Name", "§bСнегопад");
 		getCfgFile().set("Frost.Name", "§bМороз");
 		getCfgFile().set("World.Name", "TestWorld");
+		getCfgFile().set("WheatherUpdateTime", 2);
 		saveCfgFile();
 	}
 	
 	public String getName(String path) {
 		return getCfgFile().getString(path + ".Name").replaceAll("&", "§");
+	}
+	public Integer getWheaterUpdateTime() {
+		return getCfgFile().getInt("WheatherUpdateTime");
 	}
 	
 

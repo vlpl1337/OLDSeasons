@@ -14,15 +14,18 @@ import org.bukkit.scheduler.BukkitRunnable;
 import net.md_5.bungee.api.ChatMessageType;
 import net.md_5.bungee.api.chat.TextComponent;
 
+
 public class Main extends JavaPlugin implements Listener {
 
 	public ConfigFile cfg;
 	public String current_season = "";
 	public String current_weather = "";
+	public BukkitRunnable shandler = null, whandler = null, dhandler = null;
 
 	public void onEnable() {
 		cfg = new ConfigFile(this);
 		Bukkit.getPluginManager().registerEvents(this, this);
+		getCommand("seasons").setExecutor(new RaCMD(this));
 		startSeasonHandler();
 		startWeatherHandler();
 		startDisplayHandler();
@@ -36,33 +39,38 @@ public class Main extends JavaPlugin implements Listener {
 	public void w(WeatherChangeEvent e) {
 		if (e.getWorld().getName().equals(cfg.getName("World"))) {
 			new BukkitRunnable() {
-				
+
 				@Override
 				public void run() {
 					startWeatherHandler();
 				}
-			}.runTaskLater(this, 20*3);
+			}.runTaskLater(this, 20 * 3);
 		}
 	}
 
 	public void startSeasonHandler() {
-		new BukkitRunnable() {
+		shandler = new BukkitRunnable() {
 			@Override
 			public void run() {
-				Integer Month = Calendar.getInstance().get(Calendar.MONTH);
-				if (Month == 12 || Month == 1 || Month == 2)
-					current_season = cfg.getName("Winter");
-				if (Month == 3 || Month == 4 || Month == 5)
-					current_season = cfg.getName("Spring");
-				if (Month == 6 || Month == 7 || Month == 8)
-					current_season = cfg.getName("Summer");
-				if (Month == 9 || Month == 10 || Month == 11)
-					current_season = cfg.getName("Autumn");
+				handleSeason();
 			}
-		}.runTaskTimer(this, 20, (20 * 60) * 60);
+		};
+		shandler.runTaskTimer(this, 20, (20 * 60) * 60);
 	}
 
-	public void startWeatherHandler() {
+	public void handleSeason() {
+		Integer Month = Calendar.getInstance().get(Calendar.MONTH);
+		if (Month == 12 || Month == 1 || Month == 2)
+			current_season = cfg.getName("Winter");
+		if (Month == 3 || Month == 4 || Month == 5)
+			current_season = cfg.getName("Spring");
+		if (Month == 6 || Month == 7 || Month == 8)
+			current_season = cfg.getName("Summer");
+		if (Month == 9 || Month == 10 || Month == 11)
+			current_season = cfg.getName("Autumn");
+	}
+
+	public void handleWeather() {
 		World w = Bukkit.getWorld(cfg.getName("World"));
 		if (w.hasStorm()) {
 			current_weather = cfg.getName("Rainy");
@@ -114,20 +122,38 @@ public class Main extends JavaPlugin implements Listener {
 		}
 	}
 
+	public void startWeatherHandler() {
+		Integer time = cfg.getWheaterUpdateTime();
+		if (time != 0) {
+			whandler = new BukkitRunnable() {
+
+				@Override
+				public void run() {
+					handleWeather();
+
+				}
+			};
+			whandler.runTaskTimer(this, 20, (20 * 60) * time);
+		} else handleWeather();
+	}
+
 	public void startDisplayHandler() {
-		new BukkitRunnable() {
+		dhandler = new BukkitRunnable() {
 
 			@Override
 			public void run() {
 				for (Player p : Bukkit.getOnlinePlayers()) {
 					if (p.getWorld().getName().equals(cfg.getName("World"))) {
 						p.spigot().sendMessage(ChatMessageType.ACTION_BAR,
-								TextComponent.fromLegacyText(cfg.getName("ActionBar").replaceAll("%season%", current_season).replaceAll("%weather%", current_weather)));
+								TextComponent
+										.fromLegacyText(cfg.getName("ActionBar").replaceAll("%season%", current_season)
+												.replaceAll("%weather%", current_weather)));
 					}
 				}
 
 			}
-		}.runTaskTimer(this, 20, 20);
+		};
+		dhandler.runTaskTimer(this, 20, 20);
 	}
 
 }
